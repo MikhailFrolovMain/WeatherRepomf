@@ -1,7 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 type City = {
   id: string;
@@ -60,6 +67,8 @@ function getWeatherInfo(code: number): {
 export default function HomeScreen() {
   const router = useRouter();
   const [weatherList, setWeatherList] = useState<CityWeather[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchWeather();
@@ -67,11 +76,19 @@ export default function HomeScreen() {
 
   async function fetchWeather() {
     try {
+      setLoading(true);
+      setError(null);
+
       const latitudes = CITIES.map(c => c.latitude).join(',');
       const longitudes = CITIES.map(c => c.longitude).join(',');
 
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitudes}&longitude=${longitudes}&current_weather=true`;
       const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error('Napaka strežnika');
+      }
+
       const data = await response.json();
 
       const combined: CityWeather[] = CITIES.map((city, index) => {
@@ -88,9 +105,32 @@ export default function HomeScreen() {
       });
 
       setWeatherList(combined);
-    } catch (error) {
-      console.log('Napaka pri pridobivanju vremena:', error);
+    } catch {
+      setError('Podatkov o vremenu ni bilo mogoče naložiti. Preverite internetno povezavo.');
+    } finally {
+      setLoading(false);
     }
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#fff" />
+        <Text style={styles.statusText}>Nalaganje vremenskih podatkov...</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.centered}>
+        <Ionicons name="cloud-offline-outline" size={48} color="#ff6666" />
+        <Text style={styles.errorText}>{error}</Text>
+        <Pressable style={styles.retryButton} onPress={fetchWeather}>
+          <Text style={styles.retryButtonText}>Poskusi znova</Text>
+        </Pressable>
+      </View>
+    );
   }
 
   return (
@@ -136,6 +176,36 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#000',
+  },
+  centered: {
+    flex: 1,
+    backgroundColor: '#000',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    gap: 14,
+  },
+  statusText: {
+    color: '#aaa',
+    fontSize: 15,
+  },
+  errorText: {
+    color: '#fff',
+    fontSize: 16,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  retryButton: {
+    marginTop: 6,
+    backgroundColor: '#fff',
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    borderRadius: 10,
+  },
+  retryButtonText: {
+    color: '#000',
+    fontWeight: '700',
+    fontSize: 15,
   },
   listContent: {
     padding: 20,
