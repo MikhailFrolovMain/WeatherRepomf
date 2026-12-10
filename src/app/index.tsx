@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
+  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -68,15 +69,20 @@ export default function HomeScreen() {
   const router = useRouter();
   const [weatherList, setWeatherList] = useState<CityWeather[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchWeather();
   }, []);
 
-  async function fetchWeather() {
+  async function fetchWeather(isRefresh = false) {
     try {
-      setLoading(true);
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
       setError(null);
 
       const latitudes = CITIES.map(c => c.latitude).join(',');
@@ -109,6 +115,7 @@ export default function HomeScreen() {
       setError('Podatkov o vremenu ni bilo mogoče naložiti. Preverite internetno povezavo.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }
 
@@ -126,7 +133,7 @@ export default function HomeScreen() {
       <View style={styles.centered}>
         <Ionicons name="cloud-offline-outline" size={48} color="#ff6666" />
         <Text style={styles.errorText}>{error}</Text>
-        <Pressable style={styles.retryButton} onPress={fetchWeather}>
+        <Pressable style={styles.retryButton} onPress={() => fetchWeather()}>
           <Text style={styles.retryButtonText}>Poskusi znova</Text>
         </Pressable>
       </View>
@@ -139,6 +146,14 @@ export default function HomeScreen() {
         data={weatherList}
         keyExtractor={item => item.id}
         contentContainerStyle={styles.listContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => fetchWeather(true)}
+            tintColor="#fff"
+            colors={['#000']}
+          />
+        }
         ListHeaderComponent={
           <Text style={styles.heading}>Mesta v Sloveniji</Text>
         }
