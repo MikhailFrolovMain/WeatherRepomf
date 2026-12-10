@@ -1,6 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 type City = {
   id: string;
@@ -26,6 +27,35 @@ const CITIES: City[] = [
   { id: '7', name: 'Novo mesto', region: 'Jugovzhodna', latitude: 45.8040, longitude: 15.1689 },
   { id: '8', name: 'Bled', region: 'Gorenjska', latitude: 46.3683, longitude: 14.1146 },
 ];
+
+function getWeatherInfo(code: number): {
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  color: string;
+} {
+  if (code === 0) {
+    return { label: 'Jasno', icon: 'sunny', color: '#FFD60A' };
+  }
+  if (code === 1 || code === 2) {
+    return { label: 'Delno oblačno', icon: 'partly-sunny', color: '#FF9F0A' };
+  }
+  if (code === 3) {
+    return { label: 'Oblačno', icon: 'cloudy', color: '#A0A0A5' };
+  }
+  if (code === 45 || code === 48) {
+    return { label: 'Megla', icon: 'cloud', color: '#8E8E93' };
+  }
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+    return { label: 'Dež', icon: 'rainy', color: '#64D2FF' };
+  }
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+    return { label: 'Sneg', icon: 'snow', color: '#FFFFFF' };
+  }
+  if (code >= 95) {
+    return { label: 'Nevihta', icon: 'thunderstorm', color: '#BF5AF2' };
+  }
+  return { label: 'Spremenljivo', icon: 'cloud-outline', color: '#CCCCCC' };
+}
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -64,23 +94,41 @@ export default function HomeScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.heading}>Mesta v Sloveniji</Text>
+    <View style={styles.container}>
+      <FlatList
+        data={weatherList}
+        keyExtractor={item => item.id}
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <Text style={styles.heading}>Mesta v Sloveniji</Text>
+        }
+        renderItem={({ item }) => {
+          const weather = getWeatherInfo(item.weathercode);
 
-      {weatherList.map(item => (
-        <Pressable
-          key={item.id}
-          style={styles.card}
-          onPress={() => router.push('/explore')}
-        >
-          <View>
-            <Text style={styles.cityName}>{item.name}</Text>
-            <Text style={styles.region}>{item.region}</Text>
-          </View>
-          <Text style={styles.temp}>{item.temperature}°C</Text>
-        </Pressable>
-      ))}
-    </ScrollView>
+          return (
+            <Pressable
+              style={styles.card}
+              onPress={() => router.push('/explore')}
+            >
+              <View style={styles.leftSide}>
+                <View style={styles.iconBox}>
+                  <Ionicons name={weather.icon} size={28} color={weather.color} />
+                </View>
+
+                <View>
+                  <Text style={styles.cityName}>{item.name}</Text>
+                  <Text style={styles.region}>
+                    {item.region} · {weather.label}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={styles.temp}>{item.temperature}°C</Text>
+            </Pressable>
+          );
+        }}
+      />
+    </View>
   );
 }
 
@@ -89,7 +137,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#000',
   },
-  content: {
+  listContent: {
     padding: 20,
     gap: 12,
   },
@@ -97,17 +145,31 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 22,
     fontWeight: '700',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   card: {
     backgroundColor: '#151515',
     borderWidth: 1,
-    borderColor: '#333',
-    borderRadius: 12,
-    padding: 16,
+    borderColor: '#2C2C2E',
+    borderRadius: 14,
+    padding: 15,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  leftSide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    flex: 1,
+  },
+  iconBox: {
+    width: 46,
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: '#222',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cityName: {
     color: '#fff',
@@ -115,7 +177,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   region: {
-    color: '#888',
+    color: '#8E8E93',
     fontSize: 13,
     marginTop: 2,
   },
@@ -123,5 +185,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 22,
     fontWeight: '700',
+    marginLeft: 10,
   },
 });
