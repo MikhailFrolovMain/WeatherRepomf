@@ -8,6 +8,7 @@ import {
   RefreshControl,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 
@@ -24,6 +25,8 @@ type CityWeather = City & {
   windspeed: number;
   weathercode: number;
 };
+
+type SortOrder = 'default' | 'desc' | 'asc';
 
 const CITIES: City[] = [
   { id: '1', name: 'Ljubljana', region: 'Osrednjeslovenska', latitude: 46.0569, longitude: 14.5058 },
@@ -72,6 +75,9 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('default');
+
   useEffect(() => {
     fetchWeather();
   }, []);
@@ -119,6 +125,36 @@ export default function HomeScreen() {
     }
   }
 
+  function cycleSortOrder() {
+    setSortOrder(prev => {
+      if (prev === 'default') return 'desc';
+      if (prev === 'desc') return 'asc';
+      return 'default';
+    });
+  }
+
+  const sortLabel =
+    sortOrder === 'desc'
+      ? 'Temperatura ↓'
+      : sortOrder === 'asc'
+        ? 'Temperatura ↑'
+        : 'Razvrsti: Privzeto';
+
+  const filteredAndSortedList = weatherList
+    .filter(item => {
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.region.toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      if (sortOrder === 'desc') return b.temperature - a.temperature;
+      if (sortOrder === 'asc') return a.temperature - b.temperature;
+      return 0;
+    });
+
   if (loading) {
     return (
       <View style={styles.centered}>
@@ -142,10 +178,34 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={styles.controls}>
+        <View style={styles.searchBox}>
+          <Ionicons name="search" size={18} color="#8E8E93" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Išči mesto ali regijo..."
+            placeholderTextColor="#777"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+          {searchQuery.length > 0 && (
+            <Pressable onPress={() => setSearchQuery('')}>
+              <Ionicons name="close-circle" size={18} color="#8E8E93" />
+            </Pressable>
+          )}
+        </View>
+
+        <Pressable style={styles.sortButton} onPress={cycleSortOrder}>
+          <Ionicons name="swap-vertical" size={16} color="#fff" />
+          <Text style={styles.sortButtonText}>{sortLabel}</Text>
+        </Pressable>
+      </View>
+
       <FlatList
-        data={weatherList}
+        data={filteredAndSortedList}
         keyExtractor={item => item.id}
         contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -154,8 +214,8 @@ export default function HomeScreen() {
             colors={['#000']}
           />
         }
-        ListHeaderComponent={
-          <Text style={styles.heading}>Mesta v Sloveniji</Text>
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>Ni najdenih mest za «{searchQuery}».</Text>
         }
         renderItem={({ item }) => {
           const weather = getWeatherInfo(item.weathercode);
@@ -222,15 +282,55 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 15,
   },
+  controls: {
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 6,
+    gap: 10,
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#151515',
+    borderWidth: 1,
+    borderColor: '#2C2C2E',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 44,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    color: '#fff',
+    fontSize: 15,
+  },
+  sortButton: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1C1C1E',
+    borderWidth: 1,
+    borderColor: '#333',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 6,
+  },
+  sortButtonText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '600',
+  },
   listContent: {
     padding: 20,
+    paddingTop: 12,
     gap: 12,
   },
-  heading: {
-    color: '#fff',
-    fontSize: 22,
-    fontWeight: '700',
-    marginBottom: 6,
+  emptyText: {
+    color: '#888',
+    textAlign: 'center',
+    marginTop: 30,
+    fontSize: 15,
   },
   card: {
     backgroundColor: '#151515',
