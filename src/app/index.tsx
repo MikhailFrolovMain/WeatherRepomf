@@ -223,7 +223,17 @@ export default function HomeScreen() {
           return (
             <Pressable
               style={styles.card}
-              onPress={() => router.push('/explore')}
+              onPress={() =>
+                router.push({
+                  pathname: '/explore',
+                  params: {
+                    name: item.name,
+                    region: item.region,
+                    latitude: String(item.latitude),
+                    longitude: String(item.longitude),
+                  },
+                })
+              }
             >
               <View style={styles.leftSide}>
                 <View style={styles.iconBox}>
